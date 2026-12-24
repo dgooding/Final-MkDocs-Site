@@ -47,12 +47,12 @@ def test_publish_appends_index_links(tmp_path: Path) -> None:
 def test_library_titles_and_dates_do_not_depend_on_file_modification_time(tmp_path: Path) -> None:
     library = tmp_path / "docs" / "markdown"
     library.mkdir(parents=True)
-    (library / "INC-42_VPN_Access-20261223T203000123456Z.md").write_text("# VPN", encoding="utf-8")
+    (library / "M-42_Orion_Nebula-20261223T203000123456Z.md").write_text("# Orion", encoding="utf-8")
     (library / "Old_guide-v2.md").write_text("# Legacy", encoding="utf-8")
 
     entries = list_published_documents(site_root=tmp_path)
     assert {entry["title"]: entry["published_at"] for entry in entries} == {
-        "INC-42 VPN Access": "2026-12-23T20:30:00.123456+00:00",
+        "M-42 Orion Nebula": "2026-12-23T20:30:00.123456+00:00",
         "Old guide-v2": "",
     }
 

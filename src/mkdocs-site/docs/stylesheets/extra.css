@@ -1,34 +1,34 @@
 :root {
   --md-text-font: "Segoe UI", system-ui;
   --md-code-font: "Cascadia Mono";
-  --library-navy: #102943;
-  --library-ink: #19334a;
-  --library-muted: #526779;
-  --library-line: #d7e2e8;
-  --library-paper: #f5f8fa;
+  --library-navy: #101029;
+  --library-ink: #1b183b;
+  --library-muted: #5e5a77;
+  --library-line: #dfdff0;
+  --library-paper: #f6f6fc;
   --library-surface: #fff;
-  --library-teal: #006e75;
+  --library-teal: #006d64;
   --library-on-teal: #fff;
-  --library-tint: #e1f5f2;
-  --library-blue: #245b9a;
-  --library-blue-tint: #e7efff;
+  --library-tint: #dcf8f0;
+  --library-blue: #5734b1;
+  --library-blue-tint: #eee8ff;
   --library-success: #146340;
   --library-danger: #a02d35;
 }
 
 [data-md-color-scheme="slate"] {
   color-scheme: dark;
-  --library-navy: #0d2035;
-  --library-ink: #e4edf5;
-  --library-muted: #b1c4d4;
-  --library-line: #354b5f;
-  --library-paper: #101c29;
-  --library-surface: #172838;
-  --library-teal: #6bded3;
+  --library-navy: #101029;
+  --library-ink: #f1efff;
+  --library-muted: #bbb9d4;
+  --library-line: #3a3857;
+  --library-paper: #101024;
+  --library-surface: #1b1a33;
+  --library-teal: #84f1da;
   --library-on-teal: #0e2830;
   --library-tint: #193f46;
-  --library-blue: #94c2ff;
-  --library-blue-tint: #233f62;
+  --library-blue: #c5b3ff;
+  --library-blue-tint: #332955;
   --library-success: #87deae;
   --library-danger: #ffa1a8;
 }
@@ -51,7 +51,14 @@ body[data-md-color-scheme] {
 }
 
 .md-header .md-logo {
-  color: #7de7df;
+  color: #84f1da;
+}
+
+@media (min-width: 60em) {
+  [data-md-toggle="search"]:not(:checked) ~ .md-header .md-search__form {
+    background-color: #ffffff12;
+    border-radius: 0.5rem;
+  }
 }
 
 .md-typeset h1,
@@ -118,6 +125,7 @@ body[data-md-color-scheme] {
 
 .library-action-primary:not(:disabled):hover {
   background: var(--library-blue);
+  border-color: var(--library-blue);
 }
 
 .library-action:disabled {
@@ -175,9 +183,10 @@ body[data-md-color-scheme] {
   width: 100%;
   gap: 0.5rem;
   padding: 2rem 1rem;
-  border: 2px dashed var(--library-teal);
-  border-radius: 0.65rem;
-  background: var(--library-paper);
+  border: 2px dashed var(--library-blue);
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at top right, var(--library-blue-tint), transparent 65%),
+    linear-gradient(135deg, var(--library-tint), var(--library-paper) 60%);
   color: var(--library-ink);
   cursor: pointer;
   text-align: center;
@@ -185,9 +194,36 @@ body[data-md-color-scheme] {
 
 .drop-zone .md-icon {
   padding: 0.6rem;
-  border-radius: 50%;
-  background: var(--library-tint);
-  color: var(--library-teal);
+  border-radius: 0.8rem;
+  background: var(--library-navy);
+  color: #84f1da;
+  box-shadow: 0 5px 14px #17143624;
+}
+
+.sample-actions:not([hidden]) {
+  display: flex;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin: 0.8rem 0;
+  font-size: 0.73rem;
+}
+
+#try-sample,
+#copy-markdown {
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.5rem;
+  background: var(--library-blue-tint);
+  color: var(--library-blue);
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+#try-sample:hover,
+#copy-markdown:hover {
+  text-decoration: underline;
 }
 
 .drop-zone svg {
@@ -313,6 +349,12 @@ body[data-md-color-scheme] {
 }
 
 .converter-workspace > section > h2 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.8rem;
   margin: 0 0 0.5rem;
   padding: 0;
   border: none;
@@ -326,8 +368,8 @@ body[data-md-color-scheme] {
   width: 100%;
   height: clamp(16rem, 52vh, 32rem);
   padding: 0.75rem;
-  border: 1px solid var(--library-muted);
-  border-radius: 0.45rem;
+  border: 1px solid var(--library-line);
+  border-radius: 0.7rem;
   background: var(--library-surface);
   color: var(--library-ink);
   overflow: auto;
@@ -335,7 +377,9 @@ body[data-md-color-scheme] {
 }
 
 #library-markdown {
-  background: var(--library-paper);
+  background: var(--library-navy);
+  color: #dcfff7;
+  caret-color: #84f1da;
   font: 0.73rem/1.6 var(--md-code-font), monospace;
   resize: vertical;
 }
@@ -362,7 +406,8 @@ body[data-md-color-scheme] {
     padding: 0.65rem;
   }
 
-  .has-file #library-choose {
+  .has-file #library-choose,
+  .has-file #batch-choose {
     grid-column: 2;
     justify-self: start;
   }

@@ -177,6 +177,17 @@ def test_preview_blocks_raw_html_and_unsafe_link() -> None:
     assert "data:image/svg+xml" not in response.json()["html"]
 
 
+def test_sample_docx_converts_to_editable_markdown() -> None:
+    sample = client.get("/api/sample.docx")
+    assert sample.status_code == 200
+    result = client.post("/api/convert", files={"file": ("night-sky.docx", sample.content)})
+    assert result.status_code == 200
+    markdown = result.json()["markdown"]
+    assert "# Night sky journal" in markdown
+    assert "**Crescent Lake**" in markdown
+    assert "## Tonight's highlights" in markdown
+
+
 def test_uploads_docx_and_returns_markdown() -> None:
     docx = make_docx()
     response = client.post(

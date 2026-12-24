@@ -10,6 +10,10 @@
         <strong id="library-selected-file">Drop a DOCX or PDF here</strong>
         <span id="library-choose">Choose a file</span>
       </button>
+      <div class="sample-actions" id="sample-actions">
+        <button type="button" id="try-sample">Try the night sky demo</button>
+        <a href="/api/sample.docx" download>Download sample DOCX</a>
+      </div>
       <div id="library-submit" class="converter-actions">
         <span>Use test documents only. Do not upload sensitive information.</span>
         <button id="library-convert" class="library-action library-action-primary" type="submit" disabled>Convert document</button>
@@ -30,7 +34,7 @@
       </div>
       <div class="converter-workspace">
         <section>
-          <h2><label for="library-markdown">Markdown</label></h2>
+          <h2><label for="library-markdown">Markdown</label> <button type="button" id="copy-markdown">Copy Markdown</button></h2>
           <textarea id="library-markdown" spellcheck="false" placeholder="Enter Markdown to preview, download or publish."></textarea>
         </section>
         <section>
@@ -47,7 +51,7 @@
       </a>
       <a href="/batch">
         <span class="md-icon" aria-hidden="true">{% include ".icons/material/file-multiple-outline.svg" %}</span>
-        Batch conversion (experimental)
+        Batch converter
       </a>
     </nav>
   </div>

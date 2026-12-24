@@ -1,6 +1,8 @@
 site_name: Docs to Markdown
 docs_dir: docs
 site_dir: site
+hooks:
+  - library.py
 nav:
   - Home: index.md
   - Document conversion:
@@ -9,14 +11,14 @@ nav:
   - Document library:
       - Published Markdown: markdown/index.md
       - Original files: backups/index.md
-  - Contributor resources:
-      - About: contributor-resources/about.md
+  - Quick guide:
+      - How the library works: contributor-resources/about.md
 theme:
   name: material
   custom_dir: overrides
   font: false
   icon:
-    logo: material/book-search-outline
+    logo: material/orbit
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default

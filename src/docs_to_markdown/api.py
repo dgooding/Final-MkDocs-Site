@@ -1,10 +1,12 @@
 import json
 import logging
 from contextlib import ExitStack
+from io import BytesIO
 from pathlib import Path
 
+from docx import Document
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -122,6 +124,27 @@ class DeletePublishedRequest(BaseModel):
 @app.post("/api/render")
 async def render_preview(request: PreviewRequest) -> dict[str, str]:
     return {"html": render_markdown(request.markdown)}
+
+
+@app.get("/api/sample.docx")
+def sample_document() -> Response:
+    document = Document()
+    document.add_heading("Night sky journal", level=1)
+    intro = document.add_paragraph("The first stars appeared above ")
+    intro.add_run("Crescent Lake").bold = True
+    intro.add_run(" just after sunset.")
+    document.add_heading("Tonight's highlights", level=2)
+    for target in ("Saturn and its rings", "The double star in Cygnus", "A meteor over the pines"):
+        document.add_paragraph(target, style="List Bullet")
+    document.add_heading("Next time", level=2)
+    document.add_paragraph("Bring a sketchbook and map the summer triangle.")
+    stream = BytesIO()
+    document.save(stream)
+    return Response(
+        stream.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": 'attachment; filename="night-sky.docx"'},
+    )
 
 
 @app.post("/api/convert")

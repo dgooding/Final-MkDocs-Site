@@ -19,6 +19,11 @@ src/output/
 src/artifacts/
 src/review/
 src/mkdocs-site/site/
+src/mkdocs-site/docs/markdown/
+src/mkdocs-site/docs/backups/
+src/sample-docs/
+*.docx
+*.pdf
 
 # Editor and operating-system files
 .vscode/

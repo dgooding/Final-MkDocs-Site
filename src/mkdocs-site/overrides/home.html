@@ -13,17 +13,18 @@
 {% block hero %}
   <section class="hub-hero" aria-labelledby="hub-title">
     <div class="md-grid hub-hero__inner">
-      <img src="{{ 'images/knowledge-hub.svg' | url }}" alt="" width="440" height="260">
+      <img src="{{ 'images/night-sky.svg' | url }}" alt="" width="600" height="420">
       <div class="hub-hero__body">
-        <h1 id="hub-title">{{ page.meta.title | e }}</h1>
-        <p>Convert documents, browse the local library, and explore project resources.</p>
+        <span class="hub-eyebrow">{{ icon("laptop") }} Local document studio</span>
+        <h1 id="hub-title">Turn pages into <span>Markdown.</span></h1>
+        <p>Bring a DOCX or PDF. Edit the Markdown beside a live preview, then download it or build a searchable library.</p>
+        <nav class="hub-actions" aria-label="Quick actions">
+          <a href="{{ 'contributor-resources/converter/' | url }}">{{ icon("file-upload-outline") }} Convert a document</a>
+          <a href="{{ 'contributor-resources/batch/' | url }}">{{ icon("layers-outline") }} Convert a batch</a>
+        </nav>
         <button type="button" id="hub-search" aria-haspopup="dialog" aria-keyshortcuts="/">
           {{ icon("magnify") }} Search all documentation <kbd aria-hidden="true">/</kbd>
         </button>
-        <nav class="hub-actions" aria-label="Quick actions">
-          <a href="{{ 'contributor-resources/converter/' | url }}">{{ icon("file-upload-outline") }} Convert a document</a>
-          <a href="{{ 'markdown/' | url }}">{{ icon("folder-open-outline") }} Browse library</a>
-        </nav>
       </div>
     </div>
   </section>
@@ -33,7 +34,7 @@
   <div class="md-content" data-md-component="content">
     <article class="md-content__inner hub">
       <section aria-labelledby="topics-heading">
-        <h2 id="topics-heading">Browse by topic</h2>
+        <h2 id="topics-heading">Explore the studio</h2>
         <div class="hub-topics">
           {% for topic in nav if topic.is_section %}
             {% set topic_id = paths.topic_id(topic) %}
@@ -43,7 +44,7 @@
             {% endfor %}
             <button type="button" class="hub-topic" aria-haspopup="dialog" aria-controls="{{ topic_id }}">
               {{ icon(page.meta.topic_icons.get(topic.title, "file-multiple-outline")) }}
-              <span>{{ topic.title | e }}<small>{{ entries | length }} {{ "page" if entries | length == 1 else "pages" }}</small></span>
+              <span>{{ topic.title | e }}<small>{{ entries | map(attribute="title") | join(" / ") | e }}</small></span>
               {{ icon("chevron-right") }}
             </button>
             <dialog id="{{ topic_id }}" class="hub-directory" aria-labelledby="{{ topic_id }}-label" closedby="any">
@@ -64,7 +65,10 @@
         </div>
       </section>
       <section class="hub-publications" aria-labelledby="recent-heading">
-        <h2 id="recent-heading">Recently published</h2>
+        <header>
+          <h2 id="recent-heading">Recently published</h2>
+          <a href="{{ 'markdown/' | url }}">Browse library {{ icon("arrow-right") }}</a>
+        </header>
         <div aria-live="polite">
           <ul id="hub-recent"><li>Loading publications...</li></ul>
         </div>

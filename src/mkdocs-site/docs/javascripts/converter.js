@@ -19,6 +19,8 @@
   const preview = root.querySelector("#library-preview");
   const download = root.querySelector("#library-download");
   const publish = root.querySelector("#library-publish");
+  const sample = root.querySelector("#try-sample");
+  const copy = root.querySelector("#copy-markdown");
 
   let selectedDocument;
   let conversion;
@@ -44,6 +46,8 @@
     convert.disabled = fileInput.disabled || !selectedDocument || !!conversion;
     download.disabled = fileInput.disabled || !conversion || !markdown.value.trim();
     publish.disabled = download.disabled || conversion?.published;
+    copy.disabled = download.disabled;
+    sample.disabled = fileInput.disabled;
   }
 
   function setBusy(busy) {
@@ -71,6 +75,7 @@
       return;
     }
     selectedDocument = file;
+    root.querySelector("#sample-actions").hidden = true;
     conversion = undefined;
     markdown.value = "";
     schedulePreview();
@@ -176,6 +181,33 @@
     dropZone.classList.remove("drop-zone-active");
   }));
   dropZone.addEventListener("drop", (event) => setSelectedFiles(event.dataTransfer.files));
+
+  sample.addEventListener("click", async () => {
+    setBusy(true);
+    setStatus("Preparing the example DOCX...", "info");
+    try {
+      const response = await fetch("/api/sample.docx");
+      if (!response.ok) throw new Error(`Server error (${response.status}).`);
+      const file = new File([await response.blob()], "night-sky.docx");
+      setBusy(false);
+      setSelectedFiles([file]);
+      if (selectedDocument === file) form.requestSubmit();
+    } catch (error) {
+      setBusy(false);
+      setStatus(`Could not load the example. ${error.message}`, "error");
+    }
+  });
+
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(markdown.value);
+      setStatus("Markdown copied to the clipboard.", "success");
+    } catch (error) {
+      markdown.select();
+      setStatus("Clipboard unavailable. Use Ctrl+C or Command+C to copy the selected Markdown.", "error");
+      console.error(error);
+    }
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();

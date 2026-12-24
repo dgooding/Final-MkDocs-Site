@@ -24,7 +24,7 @@ def make_scanned_pdf() -> bytes:
     draw.line((450, 340, 450, 520), fill="black", width=3)
     draw.text((110, 360), "Requirement", fill="black")
     draw.text((480, 360), "Status", fill="black")
-    draw.text((110, 440), "VPN", fill="black")
+    draw.text((110, 440), "Lens", fill="black")
     draw.text((480, 440), "Ready", fill="black")
     stream = BytesIO()
     image.save(stream, format="PDF", resolution=150)

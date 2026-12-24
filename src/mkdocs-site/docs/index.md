@@ -5,16 +5,17 @@ hide: [navigation, toc]
 topic_icons:
   Document conversion: file-document-edit-outline
   Document library: folder-multiple-outline
-  Contributor resources: notebook-edit-outline
+  Quick guide: compass-outline
 ---
 
-Convert DOCX and PDF documents into Markdown, review the results, and manage local
-publications in a searchable documentation library.
+Start with a Word document, a PDF, or the built-in night sky example. Edit the
+Markdown alongside a live preview, then download a file you can take anywhere.
 
 ## Convert documents
 
-Use the [single-document converter](contributor-resources/converter.md) or
-[batch converter](contributor-resources/batch.md) to review and download Markdown.
+Use the [single-document converter](contributor-resources/converter.md) to edit a
+page, or [convert a batch](contributor-resources/batch.md) to get up to 25 files
+in a ZIP. Check scanned text and complex tables against the original.
 
 ## Local document library
 

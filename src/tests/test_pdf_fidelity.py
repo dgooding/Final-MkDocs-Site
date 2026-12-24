@@ -85,17 +85,17 @@ def test_normalizes_sparse_and_single_column_tables() -> None:
     sparse = _table_markdown(
         [
             [None, "Section", None, None, None, None],
-            [None, "Customer Type", None, None, "Requirement", None],
-            ["Campus", None, None, "Specific title", None, None],
+            [None, "Sky object", None, None, "Best view", None],
+            ["Moon", None, None, "First quarter", None, None],
         ]
     )
     callout = _table_markdown([["First warning line"], ["Second warning line"]])
 
     assert "**Section**" in sparse
-    assert "| Customer Type | Requirement |" in sparse
-    assert "| Campus | Specific title |" in sparse
+    assert "| Sky object | Best view |" in sparse
+    assert "| Moon | First quarter |" in sparse
     assert callout == "> First warning line\n>\n> Second warning line"
-    assert _table_markdown([["Mitchell", "ClaimPro"]]) == "|  |  |\n| --- | --- |\n| Mitchell | ClaimPro |"
+    assert _table_markdown([["Orion", "Rigel"]]) == "|  |  |\n| --- | --- |\n| Orion | Rigel |"
 
 
 def test_recognizes_pdf_bullet_glyphs() -> None:
