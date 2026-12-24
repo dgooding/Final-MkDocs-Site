@@ -1,10 +1,8 @@
 import json
 import logging
 from contextlib import ExitStack
-from io import BytesIO
 from pathlib import Path
 
-from docx import Document
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.routing import APIRoute
@@ -12,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.requests import Request
 
+from . import samples
 from .batch_converter import convert_batch, convert_batch_file
 from .converter import convert_docx
 from .mkdocs_publish import (
@@ -126,25 +125,27 @@ async def render_preview(request: PreviewRequest) -> dict[str, str]:
     return {"html": render_markdown(request.markdown)}
 
 
+def _sample_file(filename: str, content: bytes) -> Response:
+    return Response(
+        content,
+        media_type="application/pdf" if filename.endswith(".pdf") else "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @app.get("/api/sample.docx")
 def sample_document() -> Response:
-    document = Document()
-    document.add_heading("Night sky journal", level=1)
-    intro = document.add_paragraph("The first stars appeared above ")
-    intro.add_run("Crescent Lake").bold = True
-    intro.add_run(" just after sunset.")
-    document.add_heading("Tonight's highlights", level=2)
-    for target in ("Saturn and its rings", "The double star in Cygnus", "A meteor over the pines"):
-        document.add_paragraph(target, style="List Bullet")
-    document.add_heading("Next time", level=2)
-    document.add_paragraph("Bring a sketchbook and map the summer triangle.")
-    stream = BytesIO()
-    document.save(stream)
-    return Response(
-        stream.getvalue(),
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": 'attachment; filename="night-sky.docx"'},
-    )
+    return _sample_file("night-sky.docx", samples.night_sky())
+
+
+@app.get("/api/planets.docx")
+def sample_table() -> Response:
+    return _sample_file("planets.docx", samples.planets())
+
+
+@app.get("/api/moon-log.pdf")
+def sample_scan() -> Response:
+    return _sample_file("moon-log.pdf", samples.moon_log())
 
 
 @app.post("/api/convert")

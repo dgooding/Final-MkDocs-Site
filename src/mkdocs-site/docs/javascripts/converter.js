@@ -19,7 +19,12 @@
   const preview = root.querySelector("#library-preview");
   const download = root.querySelector("#library-download");
   const publish = root.querySelector("#library-publish");
-  const sample = root.querySelector("#try-sample");
+  const samples = root.querySelector("#sample-actions");
+  const reset = root.querySelector("#studio-reset");
+  const structure = root.querySelector("#studio-structure");
+  const formatTools = root.querySelector("#format-tools");
+  const fullscreen = root.querySelector("#studio-fullscreen");
+  const sync = root.querySelector("#sync-scroll");
   const copy = root.querySelector("#copy-markdown");
 
   let selectedDocument;
@@ -47,7 +52,10 @@
     download.disabled = fileInput.disabled || !conversion || !markdown.value.trim();
     publish.disabled = download.disabled || conversion?.published;
     copy.disabled = download.disabled;
-    sample.disabled = fileInput.disabled;
+    reset.disabled = fileInput.disabled;
+    for (const button of root.querySelectorAll("#sample-actions button, #format-tools button")) {
+      button.disabled = fileInput.disabled;
+    }
   }
 
   function setBusy(busy) {
@@ -56,6 +64,33 @@
     markdown.readOnly = busy;
     updateActions();
   }
+
+  function canReplace() {
+    return !conversion || conversion.published || conversion.original === markdown.value ||
+      window.confirm("Discard your Markdown edits and start over?");
+  }
+
+  function clearWorkspace() {
+    selectedDocument = undefined;
+    conversion = undefined;
+    markdown.value = "";
+    schedulePreview();
+    review.hidden = true;
+    submit.hidden = false;
+    status.hidden = true;
+    if (document.fullscreenElement === root) document.exitFullscreen();
+    samples.hidden = false;
+    dropZone.classList.remove("has-file");
+    selectedFile.textContent = "Drop a DOCX or PDF here";
+    choose.textContent = "Choose a file";
+    updateActions();
+  }
+
+  reset.addEventListener("click", () => {
+    if (!canReplace()) return;
+    clearWorkspace();
+    dropZone.focus();
+  });
 
   function setSelectedFiles(files) {
     if (dropZone.disabled) return;
@@ -74,14 +109,10 @@
       setStatus("This file is empty. Choose a document with content.", "error");
       return;
     }
+    if (!canReplace()) return;
+    clearWorkspace();
     selectedDocument = file;
-    root.querySelector("#sample-actions").hidden = true;
-    conversion = undefined;
-    markdown.value = "";
-    schedulePreview();
-    review.hidden = true;
-    submit.hidden = false;
-    status.hidden = true;
+    samples.hidden = true;
     dropZone.classList.add("has-file");
     selectedFile.textContent = `${file.name} (${Math.ceil(file.size / 1024).toLocaleString()} KB)`;
     choose.textContent = "Choose another file";
@@ -125,6 +156,7 @@
   function schedulePreview(delay = 0) {
     window.clearTimeout(previewTimer);
     previewRequest?.abort();
+    structure.textContent = "";
     if (!markdown.value.trim()) {
       preview.removeAttribute("aria-busy");
       preview.textContent = conversion ? "Enter Markdown to see a preview." : "";
@@ -148,7 +180,19 @@
       if (!response.ok) throw new Error("Preview failed.");
       const result = await response.json();
       if (typeof result.html !== "string") throw new Error("Invalid preview response.");
-      if (!signal.aborted) preview.innerHTML = result.html;
+      if (signal.aborted) return;
+      preview.innerHTML = result.html;
+      const counts = [
+        ["heading", "h1,h2,h3,h4,h5,h6"],
+        ["list item", "li:not(.footnote-item)"],
+        ["table", "table"],
+        ["image", "img"],
+      ].map(([name, selector]) => {
+        const count = preview.querySelectorAll(selector).length;
+        return count ? `${count} ${name}${count === 1 ? "" : "s"}` : "";
+      });
+      structure.textContent = counts.filter(Boolean).join(" / ") || "No headings, lists, tables or images";
+      syncPosition(markdown, preview);
     } catch (error) {
       if (signal.aborted) return;
       const warning = document.createElement("p");
@@ -161,6 +205,57 @@
       if (!signal.aborted) preview.removeAttribute("aria-busy");
     }
   }
+
+  const linkedPositions = new WeakMap();
+  function syncPosition(source, target) {
+    const range = source.scrollHeight - source.clientHeight;
+    if (!sync.checked || range <= 0) return;
+    target.scrollTop = (source.scrollTop / range) * (target.scrollHeight - target.clientHeight);
+    linkedPositions.set(target, target.scrollTop);
+  }
+
+  for (const [source, target] of [[markdown, preview], [preview, markdown]]) {
+    source.addEventListener("scroll", () => {
+      const position = linkedPositions.get(source);
+      linkedPositions.delete(source);
+      if (position !== source.scrollTop) syncPosition(source, target);
+    });
+  }
+  sync.addEventListener("change", () => syncPosition(markdown, preview));
+
+  fullscreen.hidden = !document.fullscreenEnabled;
+  document.addEventListener("fullscreenchange", () => {
+    fullscreen.textContent = document.fullscreenElement === root ? "Exit full screen" : "Full screen";
+  });
+  fullscreen.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement === root) await document.exitFullscreen();
+      else await root.requestFullscreen();
+    } catch (error) {
+      setStatus(`Full screen unavailable. ${error.message}`, "error");
+    }
+  });
+
+  formatTools.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button || markdown.readOnly) return;
+    const { mark, prefix } = button.dataset;
+    let start = markdown.selectionStart;
+    const end = markdown.selectionEnd;
+    const top = markdown.scrollTop;
+    if (prefix) {
+      start = markdown.value.slice(0, start).lastIndexOf("\n") + 1;
+      const lines = markdown.value.slice(start, end).replace(/\n(?!$)/g, `\n${prefix}`);
+      markdown.setRangeText(prefix + lines, start, end, "end");
+    } else {
+      const selection = markdown.value.slice(start, end);
+      markdown.setRangeText(mark + selection + mark, start, end);
+      markdown.setSelectionRange(start + mark.length, end + mark.length);
+    }
+    markdown.focus();
+    markdown.scrollTop = top;
+    markdown.dispatchEvent(new Event("input", { bubbles: true }));
+  });
 
   markdown.addEventListener("input", () => {
     if (conversion?.published) {
@@ -182,13 +277,16 @@
   }));
   dropZone.addEventListener("drop", (event) => setSelectedFiles(event.dataTransfer.files));
 
-  sample.addEventListener("click", async () => {
+  samples.addEventListener("click", async (event) => {
+    const button = event.target.closest("button");
+    if (!button || button.disabled) return;
     setBusy(true);
-    setStatus("Preparing the example DOCX...", "info");
+    setStatus("Preparing the example...", "info");
     try {
-      const response = await fetch("/api/sample.docx");
+      const source = button.closest(".sample-card").querySelector("a[download]");
+      const response = await fetch(source.href);
       if (!response.ok) throw new Error(`Server error (${response.status}).`);
-      const file = new File([await response.blob()], "night-sky.docx");
+      const file = new File([await response.blob()], source.download);
       setBusy(false);
       setSelectedFiles([file]);
       if (selectedDocument === file) form.requestSubmit();
@@ -213,17 +311,22 @@
     event.preventDefault();
     if (convert.disabled) return;
     const file = selectedDocument;
+    const started = performance.now();
     startProgress("Converting the document. Scans and large images can take longer.", file);
     try {
       const result = await sendDocument("/api/convert", file);
       if (!result.filename || !result.markdown?.trim()) {
         throw new Error("No Markdown was returned. Check the document and try again.");
       }
-      conversion = { file, filename: result.filename, published: false };
+      conversion = { file, filename: result.filename, original: result.markdown, published: false };
+      root.querySelector("#studio-elapsed").textContent = `Converted in ${((performance.now() - started) / 1000).toFixed(2)} s`;
       markdown.value = result.markdown;
       submit.hidden = true;
       review.hidden = false;
-      setStatus("Conversion complete. Check the result against the original before publishing.", "success");
+      const scan = file.name.toLowerCase().endsWith(".pdf") && result.markdown.includes("![Image from page ");
+      setStatus(scan || result.markdown.includes("[^ocr-")
+        ? "Check images and scanned text against the original. OCR can miss words and spacing."
+        : "Conversion complete. Check the result against the original before publishing.", "success");
       schedulePreview();
     } catch (error) {
       setStatus(`Conversion failed. ${error.message}`, "error");
@@ -257,4 +360,8 @@
       finishProgress();
     }
   });
+
+  if (new URLSearchParams(location.search).get("demo") === "night-sky") {
+    root.querySelector("#try-sample").click();
+  }
 }());

@@ -115,6 +115,16 @@ body {
   border-color: #84f1da;
 }
 
+.hub-actions a:last-child {
+  border-color: transparent;
+  padding-inline: 0.3rem;
+}
+
+.hub-actions a:last-child:not(:hover) {
+  background: transparent;
+  color: #94f6df;
+}
+
 .hub-actions a:hover {
   background: #fff;
   color: #101029;

@@ -1,8 +1,12 @@
 # Docs to Markdown
 
-**Turn a Word document or PDF into Markdown you can actually work with.**
+[![Windows and Linux tests](https://github.com/dgooding/Final-MkDocs-Site/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/dgooding/Final-MkDocs-Site/actions/workflows/tests.yml)
 
-[Quick start](#get-started-on-windows) · [See the editor](#convert-one-document) · [Batch conversion](#convert-a-batch) · [Under the hood](docs/USER_GUIDE.md#technical-reference)
+**Turn Word documents and PDFs into a searchable personal library.** Edit Markdown
+next to a live preview, take a plain text copy anywhere, or keep the original and
+the finished page together on your own computer.
+
+[Get started](#get-started-on-windows) · [See the editor](#convert-one-document) · [Conversion comparison](#what-survives-conversion) · [Technical guide](docs/USER_GUIDE.md#technical-reference)
 
 ![Docs to Markdown studio with single and batch conversion, search and a local library.](docs/screenshots/01-home-hub.png)
 
@@ -16,22 +20,26 @@ conversion service required.
 
 ## Get started on Windows
 
-1. [Download the project](https://github.com/dgooding/Final-MkDocs-Site/archive/refs/heads/main.zip) and extract it, or clone this repository.
-2. Install Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/), then run `LAUNCH.bat`. Alternatively, run `INSTALL_AND_LAUNCH.ps1` to install both with winget.
-3. In the browser window the launcher opens, choose **Convert a document**, then **Try the night sky demo**. It uses <http://127.0.0.1:8000/> or, if that port is busy, <http://127.0.0.1:8011/>.
+1. [Download the project](https://github.com/dgooding/Final-MkDocs-Site/archive/refs/heads/main.zip) and extract it.
+2. Double-click `LAUNCH.bat`. If [uv](https://docs.astral.sh/uv/getting-started/installation/) is missing, you can approve installing it with winget. The first run needs internet access to set up Python 3.12 and the locked dependencies.
+3. Choose **Try a demo** on the home page. Change *Crescent Lake* in the editor and watch the preview update.
 
-The demo builds a real DOCX in memory and runs it through the same converter as
-your files. Change *Crescent Lake* in the editor and watch the preview update.
-Nothing enters the library until you choose **Publish**.
+The browser opens after startup. If it doesn't, use the address printed in the
+terminal (port 8000 or 8011). Keep that window open while using the app. Press
+Ctrl+C there to stop. If winget or PowerShell is unavailable, install uv manually
+and reopen the launcher.
 
 > Use non-sensitive test documents. **Publish** saves both the Markdown and the
 > original on disk. [How local storage works](#what-happens-to-your-files)
 
 ## See it in action
 
-All 17 screenshots come from the running app and use fictional night sky notes.
+All 17 screenshots come from the running app. **Convert a document** has three
+examples: a journal with formatted text, a planetary data table and an image-only
+PDF for OCR. Each example goes through the normal conversion pipeline.
 
-### Find your way around
+<details>
+<summary><strong>Tour the home page, shortcuts and search</strong></summary>
 
 | Studio shortcuts | Product overview |
 | --- | --- |
@@ -43,17 +51,23 @@ All 17 screenshots come from the running app and use fictional night sky notes.
 | ![Three search results for converter.](docs/screenshots/04-search-panel.png) | ![About the library page with links to the converter and document lists.](docs/screenshots/05-library-about.png) |
 | **Press `/` to search.** Find a phrase inside a page, even if you forgot the title. | **Find your files.** See where published pages and their originals live. |
 
+</details>
+
 ### Convert one document
+
+![Planet explorer with a Markdown table, live preview, formatting controls and a document summary.](docs/screenshots/08-conversion-complete.png)
+
+**See what made it across.** The editor counts headings, list items, tables and
+images in the rendered output as you work. Select text to format it, turn on
+**Sync scrolling** for long documents, or go full screen to focus.
+
+<details>
+<summary><strong>Walk through selection, editing, download and publishing</strong></summary>
 
 | Choose a file | Check the selected file |
 | --- | --- |
 | ![Single-document converter, ready for a DOCX or PDF upload.](docs/screenshots/06-single-converter-start.png) | ![Synthetic DOCX selected and ready to convert.](docs/screenshots/07-single-file-selected.png) |
 | **Start with DOCX or PDF.** Choose a file or drag it onto the upload area. | **Confirm your input.** Check the file name and size before conversion. |
-
-![The night sky journal as editable Markdown alongside the rendered page.](docs/screenshots/08-conversion-complete.png)
-
-**From Word to plain text.** The demo's heading, bold place name and bullet list
-become editable Markdown. Check the result against your original before sharing.
 
 | Edit the Markdown | Review the preview |
 | --- | --- |
@@ -64,6 +78,8 @@ become editable Markdown. Check the result against your original before sharing.
 
 **Choose what happens next.** Download the Markdown, or explicitly publish the
 Markdown and original source file to the local library.
+
+</details>
 
 ### Convert a batch
 
@@ -87,6 +103,29 @@ Markdown and original source file to the local library.
 For all screenshot explanations and the conversion/API architecture, see the
 [17-screenshot visual and technical guide](docs/USER_GUIDE.md).
 
+## What survives conversion?
+
+We tested four generated documents against **MarkItDown 0.1.7** with plugins
+disabled. Both tools received the same bytes. Each check looks for a specific
+element in the rendered Markdown, or an exact LaTeX expression in the source.
+
+| Example | Checks | Docs to Markdown | MarkItDown |
+| --- | --- | ---: | ---: |
+| Journal DOCX | Heading, bold phrase, list item | 3/3 | 3/3 |
+| Planets DOCX | Header cell, data cell | 2/2 | 2/2 |
+| Equations DOCX | Inline fraction, display equation | 2/2 | 2/2 |
+| Layout PDF | Heading, link target, table cell, embedded image | 4/4 | 0/4 |
+
+The PDF baseline recovered plain text, but not those four structural elements.
+This small example set **does not measure overall accuracy, OCR quality or speed**.
+The app itself uses MarkItDown as a PDF fallback. Review the
+[checks](src/tests/compare_conversion.py) or reproduce them from the repository root:
+
+```powershell
+Set-Location .\src
+uv run --locked --all-extras python tests\compare_conversion.py
+```
+
 ## Run manually
 
 From the repository root:
@@ -94,7 +133,7 @@ From the repository root:
 ```powershell
 Set-Location .\src
 uv sync --locked --all-extras
-uv run uvicorn docs_to_markdown.api:app --host 127.0.0.1 --port 8000
+uv run --locked --all-extras uvicorn docs_to_markdown.api:app --host 127.0.0.1 --port 8000
 ```
 
 Open <http://127.0.0.1:8000/>. The standalone converter and batch pages are also
@@ -120,7 +159,8 @@ untrusted network without adding appropriate access controls.
 
 ```powershell
 Set-Location .\src
-uv run pytest -q
+uv run --locked --all-extras pytest -q
+uv run --locked --all-extras mkdocs build --strict -f .\mkdocs-site\mkdocs.yml
 ```
 
 Tests create their own documents. OCR can misread scans, and Markdown cannot

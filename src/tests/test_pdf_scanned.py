@@ -100,3 +100,15 @@ def test_scanned_pdf_api_matches_direct_conversion() -> None:
     assert response.status_code == 200
     assert response.json()["markdown"] == convert_pdf(pdf)
     assert "data:image/" in response.json()["markdown"]
+
+
+def test_moon_log_demo_uses_the_scanned_page_path() -> None:
+    sample = TestClient(app).get("/api/moon-log.pdf")
+    assert sample.status_code == 200
+    with pdfplumber.open(BytesIO(sample.content)) as pdf:
+        assert not pdf.pages[0].chars
+        assert _page_needs_ocr(pdf.pages[0])
+    provider = FakeOCR()
+    markdown = _native_pdf_markdown(sample.content, provider)
+    assert provider.calls == 1
+    assert "data:image/png;base64," in markdown

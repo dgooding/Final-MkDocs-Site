@@ -188,6 +188,14 @@ def test_sample_docx_converts_to_editable_markdown() -> None:
     assert "## Tonight's highlights" in markdown
 
 
+def test_planet_demo_has_a_markdown_table_with_column_headers() -> None:
+    sample = client.get("/api/planets.docx")
+    assert sample.status_code == 200
+    markdown = convert_docx(sample.content)
+    assert "| Planet | Earth days | Type |\n| --- | --- | --- |" in markdown
+    assert "| Mars | 687 | Rocky |" in markdown
+
+
 def test_uploads_docx_and_returns_markdown() -> None:
     docx = make_docx()
     response = client.post(

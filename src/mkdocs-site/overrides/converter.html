@@ -11,8 +11,22 @@
         <span id="library-choose">Choose a file</span>
       </button>
       <div class="sample-actions" id="sample-actions">
-        <button type="button" id="try-sample">Try the night sky demo</button>
-        <a href="/api/sample.docx" download>Download sample DOCX</a>
+        <strong>Try a demo without uploading your own file</strong>
+        <div class="sample-grid">
+          {% for title, detail, url, filename, icon in [
+            ("Night sky journal", "DOCX / Lists and bold text", "/api/sample.docx", "night-sky.docx", "star-four-points-outline"),
+            ("Planet explorer", "DOCX / Table and headings", "/api/planets.docx", "planets.docx", "table-large"),
+            ("Moon log", "PDF / Image scan and OCR", "/api/moon-log.pdf", "moon-log.pdf", "moon-waning-crescent")
+          ] %}
+            <div class="sample-card">
+              <button type="button" {% if loop.first %}id="try-sample"{% endif %}>
+                <span class="md-icon" aria-hidden="true">{% include ".icons/material/" ~ icon ~ ".svg" %}</span>
+                <strong>{{ title }}</strong><small>{{ detail }}</small>
+              </button>
+              <a href="{{ url }}" download="{{ filename }}" aria-label="Download {{ title }} source">Download source</a>
+            </div>
+          {% endfor %}
+        </div>
       </div>
       <div id="library-submit" class="converter-actions">
         <span>Use test documents only. Do not upload sensitive information.</span>
@@ -27,10 +41,21 @@
     </div>
 
     <div id="library-review" hidden>
-      <div class="converter-actions">
-        <span>Publishing includes the original file.</span>
-        <button id="library-download" class="library-action" type="button" disabled>Download Markdown</button>
-        <button id="library-publish" class="library-action library-action-primary" type="button" disabled>Publish to library</button>
+      <div class="studio-report">
+        <strong id="studio-elapsed"></strong>
+        <span id="studio-structure"></span>
+        <button type="button" id="studio-reset">Start over</button>
+      </div>
+      <div class="studio-tools" role="group" aria-label="Editor controls">
+        <div id="format-tools" role="group" aria-label="Format selection">
+          <button type="button" data-mark="**" aria-label="Bold" title="Bold"><b>B</b></button>
+          <button type="button" data-mark="*" aria-label="Italic" title="Italic"><i>I</i></button>
+          <button type="button" data-prefix="## " aria-label="Heading" title="Heading">H2</button>
+          <button type="button" data-prefix="- " aria-label="Bullet list" title="Bullet list">List</button>
+          <button type="button" data-mark="`" aria-label="Inline code" title="Inline code">&lt;/&gt;</button>
+        </div>
+        <label><input type="checkbox" id="sync-scroll"> Sync scrolling</label>
+        <button type="button" id="studio-fullscreen" hidden>Full screen</button>
       </div>
       <div class="converter-workspace">
         <section>
@@ -41,6 +66,11 @@
           <h2 id="preview-heading">Live preview</h2>
           <div id="library-preview" class="library-preview" role="region" aria-labelledby="preview-heading" tabindex="0"></div>
         </section>
+      </div>
+      <div class="converter-actions">
+        <span>Publishing includes the original file.</span>
+        <button id="library-download" class="library-action" type="button" disabled>Download Markdown</button>
+        <button id="library-publish" class="library-action library-action-primary" type="button" disabled>Publish to library</button>
       </div>
     </div>
 

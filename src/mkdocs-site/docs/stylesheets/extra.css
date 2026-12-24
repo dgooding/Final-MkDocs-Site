@@ -200,17 +200,96 @@ body[data-md-color-scheme] {
   box-shadow: 0 5px 14px #17143624;
 }
 
-.sample-actions:not([hidden]) {
-  display: flex;
-  gap: 0.5rem 1rem;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  margin: 0.8rem 0;
+.sample-actions {
+  margin: 1.15rem 0;
   font-size: 0.73rem;
 }
 
-#try-sample,
+.sample-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  margin-top: 0.5rem;
+  gap: 0.65rem;
+}
+
+.sample-card {
+  background: var(--library-paper);
+  border: 1px solid var(--library-line);
+  border-radius: 0.8rem;
+  padding-bottom: 0.65rem;
+}
+
+.sample-card:focus-within,
+.sample-card:hover {
+  border-color: var(--library-blue);
+}
+
+.sample-card button {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.8rem;
+  cursor: pointer;
+  color: var(--library-ink);
+  text-align: left;
+}
+
+.sample-card .md-icon {
+  color: var(--library-blue);
+}
+
+.sample-card svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.sample-card small {
+  color: var(--library-muted);
+  font-size: 0.67rem;
+}
+
+.sample-card a {
+  margin-left: 0.8rem;
+  font-size: 0.67rem;
+}
+
+.studio-report,
+.studio-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.85rem;
+  margin-bottom: 0.65rem;
+  font-size: 0.73rem;
+}
+
+.studio-report {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--library-line);
+  border-radius: 0.6rem;
+  background: var(--library-paper);
+}
+
+.studio-report strong {
+  color: var(--library-teal);
+}
+
+.studio-tools label,
+.studio-tools input {
+  cursor: pointer;
+}
+
+.studio-tools input {
+  appearance: auto;
+  vertical-align: middle;
+}
+
+#studio-reset,
+#studio-fullscreen {
+  margin-left: auto;
+}
+
+#library-review :is(.studio-report, .studio-tools) button,
 #copy-markdown {
   padding: 0.35rem 0.65rem;
   border-radius: 0.5rem;
@@ -221,9 +300,24 @@ body[data-md-color-scheme] {
   font-weight: 700;
 }
 
-#try-sample:hover,
+#library-review :is(.studio-report, .studio-tools) button:hover,
 #copy-markdown:hover {
-  text-decoration: underline;
+  background: var(--library-tint);
+  color: var(--library-teal);
+}
+
+#library-converter:fullscreen {
+  overflow: auto;
+  padding: 1rem 2vw;
+  background: var(--library-surface);
+}
+
+#library-converter:fullscreen :is(#library-markdown, .library-preview) {
+  height: max(16rem, calc(100dvh - 18rem));
+}
+
+#library-converter:fullscreen .converter-links {
+  display: none;
 }
 
 .drop-zone svg {
