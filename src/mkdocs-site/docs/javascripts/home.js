@@ -34,7 +34,7 @@
     });
   });
 
-  const overview = document.getElementById("itsd-operations-overview");
+  const overview = document.getElementById("docs-to-markdown-overview");
   function revealSection() {
     const target = document.getElementById(window.location.hash.slice(1));
     if (!target) return;

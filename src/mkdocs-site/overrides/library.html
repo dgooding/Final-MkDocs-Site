@@ -59,11 +59,11 @@
   </section>
   <p class="history-link">
     {% if page.meta.originals %}
-      <a href="{{ 'markdown/' | url }}">Back to documents</a>
+      <a href="{{ 'markdown/' | url }}">Back to Markdown documents</a>
+      &middot; <a href="{{ 'contributor-resources/converter/' | url }}">Convert a document</a>
     {% else %}
       <a href="{{ 'backups/' | url }}">Original files</a>
-      &middot; <a href="{{ 'contributor-resources/future-enhancements/' | url }}">Enhancement notes</a>
-      &middot; <a href="{{ 'contributor-resources/development-history/' | url }}">Development history</a>
+      &middot; <a href="{{ 'contributor-resources/converter/' | url }}">Convert a document</a>
     {% endif %}
   </p>
 {% endblock %}

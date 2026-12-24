@@ -25,6 +25,7 @@ def test_serves_mkdocs_home_page() -> None:
 
     assert response.status_code == 200
     assert "Docs to Markdown overview" in response.text
+    assert 'id="docs-to-markdown-overview"' in response.text
     assert "Converter" in response.text
     assert "mermaid.min.js" not in response.text
 
