@@ -196,6 +196,47 @@ def test_planet_demo_has_a_markdown_table_with_column_headers() -> None:
     assert "| Mars | 687 | Rocky |" in markdown
 
 
+def test_review_compares_original_word_structure_with_first_output() -> None:
+    from io import BytesIO
+
+    from docx import Document
+
+    source = Document(BytesIO(client.get("/api/planets.docx").content))
+    source.add_paragraph("<img src='star'>")
+    stream = BytesIO()
+    source.save(stream)
+    files = {"file": ("planets.docx", stream.getvalue())}
+    plain = client.post("/api/convert", files=files).json()
+    result = client.post("/api/convert?review=true", files=files).json()
+    assert result["markdown"] == plain["markdown"]
+    assert "review" not in plain
+    review = result["review"]
+    assert review["styled_headings"] == review["output_headings"] == 2
+    assert review["tables"] == review["output_tables"] == 1
+    assert "<td>Mars</td>" in review["word_preview"]
+    assert "&lt;img" in review["word_preview"] and "<img" not in review["word_preview"]
+
+
+def test_pdf_preview_renders_only_the_requested_page() -> None:
+    from io import BytesIO
+
+    from PIL import Image
+
+    pdf = BytesIO()
+    Image.new("RGB", (80, 100), "red").save(
+        pdf, format="PDF", save_all=True, append_images=[Image.new("RGB", (80, 100), "blue")]
+    )
+    files = {"file": ("example.pdf", pdf.getvalue())}
+    response = client.post("/api/pdf-page?page=2", files=files)
+    assert response.headers["content-type"] == "image/png"
+    assert response.headers["cache-control"] == "no-store"
+    with Image.open(BytesIO(response.content)) as rendered:
+        assert rendered.getpixel((10, 10))[2] > 240
+    for page in (0, 3):
+        assert client.post(f"/api/pdf-page?page={page}", files=files).status_code == 404
+    assert client.post("/api/pdf-page?page=1", files={"file": ("broken.pdf", b"x")}).status_code == 422
+
+
 def test_uploads_docx_and_returns_markdown() -> None:
     docx = make_docx()
     response = client.post(

@@ -11,6 +11,7 @@ from PIL import Image
 
 from .docx_math import preprocess_docx_equations
 from .ocr_adapter import OCRAdapter, detect_ocr_adapter
+from .review import ConversionReview
 
 MIN_OCR_IMAGE_DIMENSION = 40
 
@@ -126,8 +127,10 @@ def _infer_heading_level(paragraph) -> int | None:
     return None
 
 
-def _prepare_docx(content: bytes) -> BytesIO:
+def _prepare_docx(content: bytes, review: ConversionReview | None = None) -> BytesIO:
     document = Document(BytesIO(content))
+    if review is not None:
+        review.read_word_body(document)
     changed = False
     for paragraph in document.paragraphs:
         level = _infer_heading_level(paragraph)
@@ -185,14 +188,16 @@ def _apply_ocr_footnotes(markdown: str, footnote_entries: list[str]) -> str:
     return f"{markdown}\n\n{footnotes}"
 
 
-def convert_docx(content: bytes) -> str:
+def convert_docx(content: bytes, *, review: ConversionReview | None = None) -> str:
     if not content:
         raise ValueError("DOCX content cannot be empty")
 
-    prepared = preprocess_docx_equations(_prepare_docx(content))
+    prepared = preprocess_docx_equations(_prepare_docx(content, review))
     ocr_adapter = detect_ocr_adapter()
     footnote_entries: list[str] = []
     convert_image = mammoth.images.img_element(lambda image: _docx_image_attributes(image, ocr_adapter, footnote_entries))
     html = mammoth.convert_to_html(prepared, convert_image=convert_image).value
     markdown = _DocxMarkdownConverter(keep_data_uris=True).convert(html).strip()
+    if review is not None:
+        review.image_notes = len(footnote_entries)
     return _apply_ocr_footnotes(markdown, footnote_entries)

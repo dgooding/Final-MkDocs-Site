@@ -1,8 +1,10 @@
 import json
 import logging
 from contextlib import ExitStack
+from io import BytesIO
 from pathlib import Path
 
+import pypdfium2 as pdfium
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.routing import APIRoute
@@ -11,7 +13,7 @@ from pydantic import BaseModel
 from starlette.requests import Request
 
 from . import samples
-from .batch_converter import convert_batch, convert_batch_file
+from .batch_converter import batch_proof, convert_batch, convert_batch_file, verified_outputs
 from .converter import convert_docx
 from .mkdocs_publish import (
     MKDOCS_OUTPUT_ROOT,
@@ -22,6 +24,7 @@ from .mkdocs_publish import (
 )
 from .pdf_converter import convert_pdf
 from .renderer import render_markdown
+from .review import ConversionReview
 
 
 app = FastAPI(title="Documents to Markdown")
@@ -148,8 +151,29 @@ def sample_scan() -> Response:
     return _sample_file("moon-log.pdf", samples.moon_log())
 
 
+@app.post("/api/pdf-page")
+async def pdf_page(page: int, file: UploadFile = File(...)) -> Response:
+    if Path(file.filename or "").suffix.lower() != ".pdf":
+        raise HTTPException(status_code=415, detail="Choose a PDF to preview")
+    content = await file.read()
+    try:
+        with pdfium.PdfDocument(content) as document:
+            if not 1 <= page <= len(document):
+                raise HTTPException(status_code=404, detail="Page not found")
+            source = document[page - 1]
+            size = max(source.get_size())
+            if size <= 0:
+                raise HTTPException(status_code=422, detail="Invalid page size")
+            bitmap = source.render(scale=min(2, 1600 / size))
+            output = BytesIO()
+            bitmap.to_pil().save(output, format="PNG")
+    except (pdfium.PdfiumError, ValueError, OSError) as error:
+        raise HTTPException(status_code=422, detail="Could not render this PDF page") from error
+    return Response(output.getvalue(), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
 @app.post("/api/convert")
-async def convert(file: UploadFile = File(...)) -> dict[str, str]:
+async def convert(file: UploadFile = File(...), review: bool = False) -> dict[str, object]:
     filename = file.filename or ""
     extension = Path(filename).suffix.lower()
     converters = {".docx": convert_docx, ".pdf": convert_pdf}
@@ -160,12 +184,18 @@ async def convert(file: UploadFile = File(...)) -> dict[str, str]:
     if not content:
         raise HTTPException(status_code=400, detail="Document cannot be empty")
 
+    report = ConversionReview() if review else None
     try:
-        markdown = converters[extension](content)
+        converter = converters[extension]
+        markdown = converter(content, review=report) if report else converter(content)
     except Exception as error:
         raise HTTPException(status_code=422, detail="Document could not be converted") from error
 
-    return {"filename": f"{Path(filename).stem}.md", "markdown": markdown}
+    result: dict[str, object] = {"filename": f"{Path(filename).stem}.md", "markdown": markdown}
+    if report:
+        report.read_output(markdown)
+        result["review"] = report
+    return result
 
 
 @app.post("/api/publish")
@@ -202,30 +232,59 @@ async def _read_batch(files: list[UploadFile]) -> list[tuple[str, bytes]]:
 
 @app.post("/api/convert/batch")
 async def convert_files(files: list[UploadFile] = File(...)) -> StreamingResponse:
-    archive, manifest = convert_batch(await _read_batch(files))
+    inputs = await _read_batch(files)
+    archive, manifest = convert_batch(inputs)
     filename = f"markdown-batch-{manifest['batch_id']}.zip"
     # Match by upload order, not filename. Keep names and other unbounded fields inside the ZIP.
     results = [{"status": item["status"], "detail": item["detail"]} for item in manifest["results"]]
+    headers = {
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "X-Batch-Results": json.dumps(results, separators=(",", ":")),
+    }
+    successful = [pair for pair, item in zip(inputs, results, strict=True) if item["status"] == "success"]
+    if successful and archive.getbuffer().nbytes <= MAX_BATCH_BYTES:
+        headers["X-Batch-Proof"] = batch_proof(archive.getbuffer(), successful)
     return StreamingResponse(
-        archive,
+        iter(lambda: archive.read(64 * 1024), b""),
         media_type="application/zip",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "X-Batch-Results": json.dumps(results, separators=(",", ":")),
-        },
+        headers=headers,
     )
 
 
 @app.post("/api/publish/batch")
-async def publish_batch(files: list[UploadFile] = File(...)) -> dict[str, object]:
+async def publish_batch(
+    files: list[UploadFile] = File(...),
+    archive: UploadFile | None = File(None),
+    proof: str | None = Form(None),
+) -> dict[str, object]:
+    inputs = await _read_batch(files)
+    if archive is not None or proof is not None:
+        if archive is None or not proof:
+            raise HTTPException(status_code=400, detail="Both the converted ZIP and batch proof are required")
+        payload = await archive.read(MAX_BATCH_BYTES + 1)
+        if len(payload) > MAX_BATCH_BYTES:
+            raise HTTPException(status_code=413, detail="Converted ZIP cannot exceed 100 MB")
+        try:
+            prepared = verified_outputs(payload, proof, inputs)
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+    else:
+        prepared = _prepare_batch(inputs)
+    return _publish_prepared(prepared)
+
+
+def _prepare_batch(inputs: list[tuple[str, bytes]]) -> list[tuple[str, bytes, str]]:
     prepared: list[tuple[str, bytes, str]] = []
-    for filename, content in await _read_batch(files):
+    for filename, content in inputs:
         result, markdown = convert_batch_file(filename, content)
         if markdown is None:
             code = {"empty": 400, "unsupported": 415, "error": 422}[result.status]
             raise HTTPException(status_code=code, detail=f"{result.detail}: {filename}")
         prepared.append((filename, content, markdown))
+    return prepared
 
+
+def _publish_prepared(prepared: list[tuple[str, bytes, str]]) -> dict[str, object]:
     published: list[dict[str, str]] = []
     try:
         with ExitStack() as rollback:

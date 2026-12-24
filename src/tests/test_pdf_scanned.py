@@ -73,6 +73,19 @@ def test_uses_optional_ocr_only_for_scanned_pages() -> None:
     assert "PDF Conversion Proof" in native_markdown
 
 
+def test_review_distinguishes_likely_scans_from_recognized_pages(monkeypatch) -> None:
+    client = TestClient(app)
+    files = {"file": ("scan.pdf", make_scanned_pdf())}
+    provider = FakeOCR()
+    for adapter, recognized in [(None, 0), (provider, 1)]:
+        monkeypatch.setattr("docs_to_markdown.pdf_converter.detect_ocr_adapter", lambda: adapter)
+        result = client.post("/api/convert?review=true", files=files).json()
+        assert result["review"]["pages"] == result["review"]["likely_scans"] == 1
+        assert result["review"]["pages_with_ocr_text"] == recognized
+        assert result["review"]["image_notes"] == 0
+    assert provider.calls == 1
+
+
 def test_missing_tesseract_is_nonfatal(monkeypatch) -> None:
     monkeypatch.setenv("TESSERACT_CMD", r"C:\missing\tesseract.exe")
 

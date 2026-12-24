@@ -1,4 +1,7 @@
+import hashlib
+import hmac
 import json
+import secrets
 import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -15,6 +18,7 @@ from .pdf_converter import convert_pdf
 
 
 CONVERTERS = {".docx": convert_docx, ".pdf": convert_pdf}
+_BATCH_KEY = secrets.token_bytes(32)
 
 
 @dataclass
@@ -36,6 +40,29 @@ class BatchManifest(TypedDict):
     empty: int
     errors: int
     results: list[dict[str, object]]
+
+
+def batch_proof(archive: bytes | memoryview, files: list[tuple[str, bytes]]) -> str:
+    # Bind the exact ZIP to the successful inputs in order, without caching documents.
+    proof = hmac.new(_BATCH_KEY, digestmod="sha256")
+    proof.update(hashlib.sha256(archive).digest())
+    for filename, content in files:
+        proof.update(hashlib.sha256(filename.encode()).digest())
+        proof.update(hashlib.sha256(content).digest())
+    return proof.hexdigest()
+
+
+def verified_outputs(
+    archive: bytes, proof: str, files: list[tuple[str, bytes]]
+) -> list[tuple[str, bytes, str]]:
+    if not hmac.compare_digest(proof.encode(), batch_proof(archive, files).encode()):
+        raise ValueError("Batch does not match this conversion. Convert the files again before publishing.")
+    # Only read archives produced by this process. convert_batch writes the manifest last.
+    with ZipFile(BytesIO(archive)) as saved:
+        return [
+            (filename, content, saved.read(entry).decode("utf-8"))
+            for (filename, content), entry in zip(files, saved.infolist()[:-1], strict=True)
+        ]
 
 
 def _output_filename(filename: str, used_names: set[str]) -> str:

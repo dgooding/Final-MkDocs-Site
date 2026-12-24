@@ -129,6 +129,47 @@ def test_batch_publish_preserves_same_stem_pairs_in_one_clock_tick(monkeypatch, 
         assert (tmp_path / "docs" / "markdown" / item["markdown_file"]).read_bytes() == converter(source).encode()
 
 
+def test_publish_reuses_converted_zip_in_success_order(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(mkdocs_publish, "MKDOCS_SITE_ROOT", tmp_path)
+    first = ("files", ("same.docx", b"one"))
+    last = ("files", ("same.docx", b"two"))
+    monkeypatch.setitem(CONVERTERS, ".docx", lambda content: "# " + content.decode())
+    converted = client.post("/api/convert/batch", files=[first, ("files", ("empty.pdf", b"")), last])
+    with patch("docs_to_markdown.api.convert_batch_file", side_effect=AssertionError("Repeated conversion")):
+        response = client.post(
+            "/api/publish/batch",
+            files=[first, last, ("archive", ("batch.zip", converted.content))],
+            data={"proof": converted.headers["X-Batch-Proof"]},
+        )
+    assert response.status_code == 200
+    with ZipFile(BytesIO(converted.content)) as archive:
+        for item, name in zip(response.json()["published"], ["same.md", "same-2.md"], strict=True):
+            assert (tmp_path / "docs" / "markdown" / item["markdown_file"]).read_bytes() == archive.read(name)
+
+
+@pytest.mark.parametrize("change", ["archive", "source", "order", "proof"])
+def test_mismatched_batch_cannot_publish(monkeypatch, tmp_path, change) -> None:
+    monkeypatch.setattr(mkdocs_publish, "MKDOCS_SITE_ROOT", tmp_path)
+    files = [("files", ("same.docx", b"one")), ("files", ("same.docx", b"two"))]
+    monkeypatch.setitem(CONVERTERS, ".docx", lambda content: content.decode())
+    converted = client.post("/api/convert/batch", files=files)
+    archive = converted.content
+    proof = converted.headers["X-Batch-Proof"]
+    if change == "archive":
+        archive = b"not the converted zip"
+    elif change == "source":
+        files[0] = ("files", ("same.docx", b"changed"))
+    elif change == "order":
+        files.reverse()
+    else:
+        proof = "expired"
+    response = client.post(
+        "/api/publish/batch", files=[*files, ("archive", ("batch.zip", archive))], data={"proof": proof}
+    )
+    assert response.status_code == 409
+    assert not (tmp_path / "docs").exists()
+
+
 @pytest.mark.parametrize(
     "filename,content,expected_status",
     [("empty.pdf", b"", 400), ("notes.txt", b"text", 415), ("broken.docx", b"not a DOCX", 422)],

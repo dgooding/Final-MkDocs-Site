@@ -38,8 +38,7 @@ All 17 screenshots come from the running app. **Convert a document** has three
 examples: a journal with formatted text, a planetary data table and an image-only
 PDF for OCR. Each example goes through the normal conversion pipeline.
 
-<details>
-<summary><strong>Tour the home page, shortcuts and search</strong></summary>
+### Home page, shortcuts and search
 
 | Studio shortcuts | Product overview |
 | --- | --- |
@@ -51,18 +50,20 @@ PDF for OCR. Each example goes through the normal conversion pipeline.
 | ![Three search results for converter.](docs/screenshots/04-search-panel.png) | ![About the library page with links to the converter and document lists.](docs/screenshots/05-library-about.png) |
 | **Press `/` to search.** Find a phrase inside a page, even if you forgot the title. | **Find your files.** See where published pages and their originals live. |
 
-</details>
-
 ### Convert one document
 
-![Planet explorer with a Markdown table, live preview, formatting controls and a document summary.](docs/screenshots/08-conversion-complete.png)
+![Planet explorer with Markdown beside the original Word table and a conversion report.](docs/screenshots/08-conversion-complete.png)
 
-**See what made it across.** The editor counts headings, list items, tables and
-images in the rendered output as you work. Select text to format it, turn on
-**Sync scrolling** for long documents, or go full screen to focus.
+**See what made it across.** Choose **Compare original** to check a table against
+the Word text and table view, or read a scanned PDF page beside your Markdown.
+The report compares Word structure with the first conversion and flags likely PDF
+scans where OCR returned no text. It measures structure, not accuracy.
 
-<details>
-<summary><strong>Walk through selection, editing, download and publishing</strong></summary>
+Switch back to **Show live preview** to watch headings, list items, tables and
+images update as you edit. Turn on **Sync scrolling** for long documents, or go
+full screen to focus.
+
+#### Select, edit and save a document
 
 | Choose a file | Check the selected file |
 | --- | --- |
@@ -79,9 +80,11 @@ images in the rendered output as you work. Select text to format it, turn on
 **Choose what happens next.** Download the Markdown, or explicitly publish the
 Markdown and original source file to the local library.
 
-</details>
-
 ### Convert a batch
+
+**Convert once, publish the results.** For ZIPs up to 100 MB, the local app
+verifies the ZIP against the successful originals and publishes the same Markdown
+without running conversion or OCR again. Failed files stay out of the library.
 
 | Start a batch | Review selected files |
 | --- | --- |

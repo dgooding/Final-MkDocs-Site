@@ -12,6 +12,7 @@ import pypdfium2 as pdfium
 from PIL import Image
 
 from .ocr_adapter import OCRAdapter, detect_ocr_adapter
+from .review import ConversionReview
 
 
 PDF_MIME_TYPE = "application/pdf"
@@ -353,10 +354,14 @@ def _page_items(
     return sorted(items, key=lambda item: float(item["top"]))
 
 
-def _native_pdf_markdown(content: bytes, ocr_adapter: OCRAdapter | None = None) -> str:
+def _native_pdf_markdown(
+    content: bytes, ocr_adapter: OCRAdapter | None = None, review: ConversionReview | None = None
+) -> str:
     chunks = []
     with pdfplumber.open(BytesIO(content)) as document:
         pdfium_document = pdfium.PdfDocument(content)
+        if review is not None:
+            review.pages = len(document.pages)
         furniture_counts: Counter[str] = Counter()
         for page in document.pages:
             for line in page.extract_text_lines(return_chars=False, strip=True):
@@ -370,7 +375,10 @@ def _native_pdf_markdown(content: bytes, ocr_adapter: OCRAdapter | None = None) 
             sizes = [float(character.get("size", 0)) for line in lines for character in line.get("chars", []) if character.get("size")]
             body_size = median(sizes) if sizes else 12.0
             rendered = pdfium_document[page_index].render(scale=PDF_IMAGE_RENDER_SCALE)
-            needs_full_page_ocr = ocr_adapter is not None and _page_needs_ocr(page)
+            likely_scan = _page_needs_ocr(page)
+            if review is not None and likely_scan:
+                review.likely_scans += 1
+            needs_full_page_ocr = ocr_adapter is not None and likely_scan
             items = _page_items(
                 page,
                 rendered,
@@ -383,13 +391,15 @@ def _native_pdf_markdown(content: bytes, ocr_adapter: OCRAdapter | None = None) 
             )
             if page_index:
                 chunks.append(f"<!-- page {page_index + 1} -->")
-            if needs_full_page_ocr:
+            if likely_scan and ocr_adapter is not None:
                 try:
                     ocr_text = ocr_adapter.extract_text(rendered.to_pil().convert("RGB"))
                 except Exception:
                     ocr_text = None
-                if ocr_text:
+                if ocr_text and ocr_text.strip():
                     chunks.append(_ocr_markdown(ocr_text))
+                    if review is not None:
+                        review.pages_with_ocr_text += 1
             for item in items:
                 if item.get("kind") == "list":
                     chunks.append(f"{'    ' * int(item.get('indent', 0))}{item['marker']} {item['content']}")
@@ -397,20 +407,25 @@ def _native_pdf_markdown(content: bytes, ocr_adapter: OCRAdapter | None = None) 
                     chunks.append(str(item["content"]))
         if footnotes:
             chunks.append("\n\n".join(footnotes))
+        if review is not None:
+            review.image_notes = len(footnotes)
     return "\n\n".join(chunk for chunk in chunks if chunk.strip()).strip()
 
 
-def convert_pdf(content: bytes) -> str:
+def convert_pdf(content: bytes, *, review: ConversionReview | None = None) -> str:
     if not content:
         raise ValueError("PDF content cannot be empty")
 
     try:
-        markdown = _native_pdf_markdown(content, detect_ocr_adapter())
+        markdown = _native_pdf_markdown(content, detect_ocr_adapter(), review)
         if markdown.strip():
             return markdown
     except Exception:
         pass
 
+    if review is not None:
+        review.fallback = True
+        review.likely_scans = review.pages_with_ocr_text = review.image_notes = 0
     result = MarkItDown(enable_plugins=False).convert_stream(
         BytesIO(content),
         stream_info=StreamInfo(extension=".pdf", mimetype=PDF_MIME_TYPE),

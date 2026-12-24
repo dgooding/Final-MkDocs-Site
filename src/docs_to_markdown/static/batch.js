@@ -187,10 +187,14 @@
       const filename = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1];
       const ready = entries.filter((_, index) => results[index].status === "success");
       entries.forEach((entry, index) => { entry.detail = results[index].detail; });
-      batch = { url: URL.createObjectURL(blob), filename, ready, published: false };
+      const proof = response.headers.get("X-Batch-Proof");
+      batch = { url: URL.createObjectURL(blob), blob, proof, filename, ready, published: false };
       download.textContent = ready.length ? "Download ZIP" : "Download report (ZIP)";
       publish.textContent = ready.length ? `Publish ${countText(ready.length, "document")}` : "Publish to library";
       note.textContent = ready.length ? "Only converted documents and their originals will be published." : "The ZIP contains only the conversion report.";
+      if (ready.length) {
+        note.textContent += proof ? " The ZIP results will be reused." : " Publishing will run conversion again.";
+      }
       const complete = ready.length === entries.length;
       setStatus(
         `${ready.length} of ${countText(entries.length, "file")} converted.${complete ? "" : " Check the results below."}`,
@@ -217,7 +221,12 @@
     const count = batch.ready.length;
     startProgress(`Publishing ${countText(count, "document")} and updating the search index...`);
     try {
-      const response = await fetch("/api/publish/batch", { method: "POST", body: formData(batch.ready) });
+      const data = formData(batch.ready);
+      if (batch.proof) {
+        data.append("archive", batch.blob, batch.filename);
+        data.append("proof", batch.proof);
+      }
+      const response = await fetch("/api/publish/batch", { method: "POST", body: data });
       await checkResponse(response, "application/json");
       const result = await response.json();
       if (result.count !== count || !Array.isArray(result.published) || result.published.length !== count ||

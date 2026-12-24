@@ -274,6 +274,30 @@ body[data-md-color-scheme] {
   color: var(--library-teal);
 }
 
+#studio-findings {
+  flex-basis: 100%;
+  border-top: 1px solid var(--library-line);
+  padding-top: 0.4rem;
+}
+
+#original-content :is(td, p) {
+  white-space: pre-wrap;
+}
+
+#original-content td {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--library-line);
+}
+
+#original-content table {
+  border-collapse: collapse;
+}
+
+#page-controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .studio-tools label,
 .studio-tools input {
   cursor: pointer;
@@ -289,7 +313,7 @@ body[data-md-color-scheme] {
   margin-left: auto;
 }
 
-#library-review :is(.studio-report, .studio-tools) button,
+#library-review :is(.studio-report, .studio-tools, #page-controls) button,
 #copy-markdown {
   padding: 0.35rem 0.65rem;
   border-radius: 0.5rem;
@@ -300,7 +324,8 @@ body[data-md-color-scheme] {
   font-weight: 700;
 }
 
-#library-review :is(.studio-report, .studio-tools) button:hover,
+#library-review :is(.studio-report, .studio-tools, #page-controls) button:hover,
+#library-review #studio-compare[aria-pressed="true"],
 #copy-markdown:hover {
   background: var(--library-tint);
   color: var(--library-teal);

@@ -45,6 +45,7 @@
         <strong id="studio-elapsed"></strong>
         <span id="studio-structure"></span>
         <button type="button" id="studio-reset">Start over</button>
+        <div id="studio-findings"></div>
       </div>
       <div class="studio-tools" role="group" aria-label="Editor controls">
         <div id="format-tools" role="group" aria-label="Format selection">
@@ -55,6 +56,7 @@
           <button type="button" data-mark="`" aria-label="Inline code" title="Inline code">&lt;/&gt;</button>
         </div>
         <label><input type="checkbox" id="sync-scroll"> Sync scrolling</label>
+        <button type="button" id="studio-compare" aria-controls="original-panel" aria-pressed="false">Compare original</button>
         <button type="button" id="studio-fullscreen" hidden>Full screen</button>
       </div>
       <div class="converter-workspace">
@@ -62,9 +64,19 @@
           <h2><label for="library-markdown">Markdown</label> <button type="button" id="copy-markdown">Copy Markdown</button></h2>
           <textarea id="library-markdown" spellcheck="false" placeholder="Enter Markdown to preview, download or publish."></textarea>
         </section>
-        <section>
+        <section id="preview-panel">
           <h2 id="preview-heading">Live preview</h2>
           <div id="library-preview" class="library-preview" role="region" aria-labelledby="preview-heading" tabindex="0"></div>
+        </section>
+        <section id="original-panel" hidden>
+          <h2 id="original-heading">
+            <span id="original-title"></span>
+            <span id="page-controls" hidden>
+              <button type="button" id="previous-page">Previous</button>
+              <button type="button" id="next-page">Next</button>
+            </span>
+          </h2>
+          <div id="original-content" class="library-preview" role="region" aria-labelledby="original-title" tabindex="0"></div>
         </section>
       </div>
       <div class="converter-actions">

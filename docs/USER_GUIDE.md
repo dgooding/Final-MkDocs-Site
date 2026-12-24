@@ -66,12 +66,19 @@ becomes available; choose another file here if needed.
 
 ### 8. Conversion complete
 
-![Planet explorer conversion with two headings and one table in the live preview.](screenshots/08-conversion-complete.png)
+![Planet explorer with the original Word table beside the converted Markdown.](screenshots/08-conversion-complete.png)
 
 **Converted in** measures the conversion request from the browser, excluding preview
-rendering. The counts describe the current preview, not the original or a quality
-score. Check the result against your source, especially scans. **Start over**
-returns to the demo cards and asks before discarding unpublished edits.
+rendering. The report compares styled Word headings and top-level tables with the
+initial Markdown. Inferred headings can change these counts. For PDFs, check how
+many likely scans returned full-page OCR text. A match does not guarantee accuracy.
+Only the **Live** counts change as you edit.
+
+Choose **Compare original** to replace the right pane with an approximate view
+of Word body text and tables, or a rendered PDF page. Use **Previous** and **Next**
+on multi-page PDFs. **Show live preview** restores the rendered Markdown and
+scroll synchronization. **Start over** clears the source and report and asks
+before discarding unpublished edits.
 
 ### 9. Markdown editor
 
@@ -129,7 +136,8 @@ results.
 
 **Download ZIP** saves the converted Markdown and a report. **Publish** adds the
 successful documents and their originals to the local library. Confirm the count and
-document selection before publishing.
+document selection before publishing. The note tells you whether publishing will
+reuse the ZIP results or convert again.
 
 ## Local document library
 
@@ -207,13 +215,22 @@ best-effort and should be checked against the source.
 
 ### Preview and browser behavior
 
+The themed editor requests `POST /api/convert?review=true`. The optional `review`
+object includes counts from the original conversion, not an accuracy percentage.
+Word previews use escaped text from `python-docx` before heading inference, not
+the generated Markdown. They omit page layout, images and complex formatting.
+For PDFs, the browser sends the original to the local `POST /api/pdf-page?page=1`
+route for each requested page. PDFium returns a PNG, not an interactive PDF.
+Page numbers start at 1. The browser releases the old image when the page or
+document changes. No external document viewer is used.
+
 The browser sends edited Markdown to `POST /api/render`. `renderer.py` uses
 Markdown-it with CommonMark, tables, and footnotes enabled; raw HTML and link
 autodetection are disabled. The preview is generated from the current editor contents.
 The Download action creates a Markdown file in the browser; it does not save that
 file on the server.
 
-### Batch conversion
+### Batch API and ZIP format
 
 `POST /api/convert/batch` accepts up to 25 files and 100 MB total. Each file is
 dispatched through the same DOCX or PDF converter as a single upload. The response is
@@ -222,13 +239,22 @@ a ZIP containing successful Markdown outputs and `manifest.json`; the
 output names receive numeric suffixes. The UI shows per-file results and enables
 publishing only when at least one file converted successfully.
 
+For a ZIP up to 100 MB with at least one success, `X-Batch-Proof` binds the ZIP
+to the successful original filenames and bytes in upload order. The browser sends
+those `files`, the `archive` and its `proof` to `POST /api/publish/batch`. The
+server checks the proof before reading the ZIP and publishes the same Markdown
+without rerunning OCR or conversion. No document cache is needed. The proof is
+valid only in the issuing server process. After a restart or mismatch, select
+the files and convert again. Larger ZIPs and clients sending only `files` use
+the original convert-on-publish path.
+
 ### Local library and persistence
 
 Conversion alone returns a response and does not publish an upload. Publishing is a
 separate, explicit operation:
 
 - `POST /api/publish` stores edited Markdown and its original DOCX/PDF.
-- `POST /api/publish/batch` converts and publishes successful batch inputs.
+- `POST /api/publish/batch` publishes verified results or converts originals first.
 - `GET /api/published` lists documents by reading the library's Markdown source files.
 - `POST /api/published/delete` removes selected Markdown, paired originals, index
   entries, and matching generated artifacts.
@@ -250,10 +276,11 @@ ignored by Git. Existing indexes are preserved during rebuilds.
 | `GET /api/planets.docx` | Generate a planetary data table in Word |
 | `GET /api/moon-log.pdf` | Generate an image-only PDF for OCR |
 | `POST /api/convert` | Convert one DOCX or PDF to Markdown |
+| `POST /api/pdf-page?page=N` | Render one original PDF page as a PNG |
 | `POST /api/render` | Render Markdown for the live preview |
 | `POST /api/publish` | Publish one edited conversion and its original |
 | `POST /api/convert/batch` | Convert up to 25 files / 100 MB total to a ZIP |
-| `POST /api/publish/batch` | Convert and publish selected batch files |
+| `POST /api/publish/batch` | Publish a verified ZIP with originals, or convert and publish originals |
 | `GET /api/published` | List published Markdown/source-file pairs |
 | `POST /api/published/delete` | Delete selected published documents |
 
