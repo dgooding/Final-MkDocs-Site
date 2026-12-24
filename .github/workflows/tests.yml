@@ -9,7 +9,10 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: src
@@ -20,4 +23,5 @@ jobs:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen --extra test --extra site
-      - run: uv run pytest -q
+      - run: uv run --frozen --all-extras pytest -q
+      - run: uv run --frozen --all-extras mkdocs build --strict -f mkdocs-site/mkdocs.yml
