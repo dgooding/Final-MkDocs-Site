@@ -137,18 +137,108 @@ management controls.
 This page lists the DOCX and PDF sources paired with published Markdown. Use it to
 open an original for comparison or return to the Markdown list.
 
-## Smaller screens
+## Technical reference
 
-### 18. Home page on a phone
+### Application architecture
 
-![Responsive home page displayed at a narrow mobile viewport.](screenshots/18-mobile-home.png)
+The app is a Python web service with a browser-based frontend. FastAPI serves the UI,
+accepts uploads, dispatches format-specific converters, and returns Markdown. MkDocs
+Material provides the searchable documentation and library pages.
 
-The topic cards and quick actions reflow for a narrow screen. The navigation menu
-remains available in the header.
+```text
+Browser
+  |-- POST /api/convert ------> DOCX or PDF converter ------> Markdown
+  |-- POST /api/render -------> safe Markdown rendering ----> HTML preview
+  |-- POST /api/publish ------> local files + MkDocs build
+  `-- POST /api/convert/batch -> ZIP + per-file manifest
+```
 
-### 19. Converter on a phone
+The single-file and batch interfaces are JavaScript clients of the same FastAPI
+conversion functions. The current package requires Python 3.12 or newer; dependency
+versions are recorded in `src/pyproject.toml` and `src/uv.lock`.
 
-![Responsive converter page displayed at a narrow mobile viewport.](screenshots/19-mobile-converter.png)
+### DOCX conversion
 
-The upload control and converter links remain usable on mobile. Review longer
-Markdown and previews by scrolling through the page.
+1. The API checks that the uploaded file has a `.docx` suffix and non-empty content.
+2. `python-docx` inspects paragraphs. Existing heading styles are retained, and
+   selected fully bold paragraphs can be normalized to heading styles.
+3. `docx_math.py` reads Office Math XML (OMML) in the document, footnotes, and endnotes
+   and converts supported equations to inline or display LaTeX.
+4. Mammoth converts the DOCX structure to HTML. `markdownify` converts that HTML into
+   Markdown, preserving document structure such as headings, lists, links, and tables.
+5. Images are embedded in the Markdown as data URIs. When OCR returns text for an
+   image at least 40 pixels wide and high, the text is added as an OCR footnote.
+
+The converter is in `src/docs_to_markdown/converter.py`; math preprocessing is in
+`src/docs_to_markdown/docx_math.py`.
+
+### PDF conversion
+
+The native path in `pdf_converter.py` uses `pdfplumber` to read text, character
+styling, links, and tables, and `pypdfium2` to render pages. It groups text into
+paragraphs, headings, and lists; removes repeated header/footer lines; crops and
+deduplicates page images; and preserves those images as embedded PNG data URIs.
+
+For scan detection, a page is considered image-based when it has fewer than 40
+non-whitespace native characters and its largest image covers more than 55 percent
+of the page area. If OCR is available, the rendered page is OCR'd. Embedded images
+can also be OCR'd individually; extracted text is added in Markdown footnotes. If
+native extraction fails or produces no Markdown, the converter falls back to
+MarkItDown.
+
+OCR selection is in `ocr_adapter.py`. The app tries its RapidOCR/ONNX Runtime adapter
+first and Tesseract second. Before recognition it converts the image to grayscale,
+increases contrast, doubles its dimensions, and sharpens it. OCR results are
+best-effort and should be checked against the source.
+
+### Preview and browser behavior
+
+The browser sends edited Markdown to `POST /api/render`. `renderer.py` uses
+Markdown-it with CommonMark, tables, and footnotes enabled; raw HTML and link
+autodetection are disabled. The preview is generated from the current editor contents.
+The Download action creates a Markdown file in the browser; it does not save that
+file on the server.
+
+### Batch conversion
+
+`POST /api/convert/batch` accepts up to 25 files and 100 MB total. Each file is
+dispatched through the same DOCX or PDF converter as a single upload. The response is
+a ZIP containing successful Markdown outputs and `manifest.json`; the
+`X-Batch-Results` header reports each file's outcome in upload order. Duplicate
+output names receive numeric suffixes. The UI shows per-file results and enables
+publishing only when at least one file converted successfully.
+
+### Local library and persistence
+
+Conversion alone returns a response and does not publish an upload. Publishing is a
+separate, explicit operation:
+
+- `POST /api/publish` stores edited Markdown and its original DOCX/PDF.
+- `POST /api/publish/batch` converts and publishes successful batch inputs.
+- `GET /api/published` lists documents by reading the library's Markdown source files.
+- `POST /api/published/delete` removes selected Markdown, paired originals, index
+  entries, and matching generated artifacts.
+
+`mkdocs_publish.py` generates timestamped safe filenames and updates the library
+indexes. Publishing rebuilds the MkDocs site so pages and search results include the
+new documents. The library is file-backed under `src/mkdocs-site/docs/markdown/` and
+`src/mkdocs-site/docs/backups/`; there is no database.
+
+### API reference and operating limits
+
+| Route | Purpose |
+| --- | --- |
+| `GET /health`, `GET /healthz` | Readiness probes |
+| `POST /api/convert` | Convert one DOCX or PDF to Markdown |
+| `POST /api/render` | Render Markdown for the live preview |
+| `POST /api/publish` | Publish one edited conversion and its original |
+| `POST /api/convert/batch` | Convert up to 25 files / 100 MB total to a ZIP |
+| `POST /api/publish/batch` | Convert and publish selected batch files |
+| `GET /api/published` | List published Markdown/source-file pairs |
+| `POST /api/published/delete` | Delete selected published documents |
+
+The launcher binds to `127.0.0.1` for local use. The application does not implement
+sign-in or authorization; do not expose an instance that accepts uploads or
+publication requests to an untrusted network without adding appropriate access
+controls. Markdown cannot reproduce every source document's exact page layout, and
+OCR may misread scanned text, so review conversions against their originals.

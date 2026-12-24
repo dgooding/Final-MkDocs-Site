@@ -12,7 +12,7 @@ MkDocs library.
 
 To install Python and uv with winget, run `INSTALL_AND_LAUNCH.ps1`.
 
-For a visual walkthrough of the app, see the [19-screen user guide](docs/USER_GUIDE.md).
+For a visual walkthrough and technical reference, see the [17-screenshot user guide](docs/USER_GUIDE.md).
 
 ## Run manually
 
