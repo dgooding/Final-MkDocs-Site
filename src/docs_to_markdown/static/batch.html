@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Batch Documents to Markdown</title>
+    <link rel="stylesheet" href="/static/app.css">
+    <script src="/static/batch.js?v=results1" defer></script>
+  </head>
+  <body>
+    <main>
+      <header class="page-header">
+        <h1>Batch Documents to Markdown</h1>
+        <nav class="page-links" aria-label="Batch navigation">
+          <a class="back-home-link" href="/">Back home</a>
+          <a class="back-home-link" href="/converter">Single-document converter</a>
+        </nav>
+      </header>
+
+      <p>Choose up to 25 DOCX or PDF test files (100 MB total). Do not upload sensitive information.</p>
+      <form id="batch-form" class="document-actions">
+        <input id="documents" name="files" type="file" accept=".docx,.pdf" multiple hidden>
+        <button id="batch-drop-zone" type="button">
+          <strong id="batch-summary">Drop DOCX or PDF files here</strong> &middot; <span id="batch-choose">Choose files</span>
+        </button>
+        <div id="batch-submit">
+          <button id="batch-convert" type="submit" disabled>Convert batch</button>
+        </div>
+      </form>
+      <p id="batch-status" role="status" tabindex="-1" hidden></p>
+      <div id="batch-progress-panel" class="conversion-progress-panel" hidden>
+        <progress id="batch-progress" aria-labelledby="batch-status"></progress>
+        <span id="batch-progress-time"></span>
+      </div>
+      <div id="batch-actions" hidden>
+        <span id="batch-note"></span>
+        <button id="batch-download" type="button" disabled>Download ZIP</button>
+        <button id="batch-publish" type="button" disabled>Publish to library</button>
+      </div>
+
+      <section id="batch-files" aria-labelledby="selected-heading" hidden>
+        <h2 id="selected-heading">Selected files</h2>
+        <button id="batch-clear" type="button">Clear selection</button>
+        <ul id="selected-files" class="file-list"></ul>
+      </section>
+      <a id="batch-browse" href="/markdown/">Browse library</a>
+    </main>
+  </body>
+</html>

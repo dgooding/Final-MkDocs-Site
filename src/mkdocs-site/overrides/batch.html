@@ -1,0 +1,55 @@
+{% extends "main.html" %}
+
+{% block content %}
+  {{ super() }}
+  <form id="batch-form">
+    <input id="documents" name="files" type="file" accept=".docx,.pdf" multiple hidden>
+    <button id="batch-drop-zone" class="drop-zone" type="button">
+      <span class="md-icon" aria-hidden="true">{% include ".icons/material/file-multiple-outline.svg" %}</span>
+      <strong id="batch-summary">Drop DOCX or PDF files here</strong>
+      <span id="batch-choose">Choose files</span>
+    </button>
+    <div id="batch-submit" class="converter-actions">
+      <span>Use test documents only. Do not upload sensitive information.</span>
+      <button id="batch-convert" class="library-action library-action-primary" type="submit" disabled>Convert batch</button>
+    </div>
+  </form>
+
+  <p id="batch-status" class="converter-status" role="status" tabindex="-1" hidden></p>
+  <div id="batch-progress-panel" class="library-progress" hidden>
+    <progress id="batch-progress" aria-labelledby="batch-status"></progress>
+    <span id="batch-progress-time"></span>
+  </div>
+  <div id="batch-actions" class="converter-actions" hidden>
+    <span id="batch-note"></span>
+    <button id="batch-download" class="library-action" type="button" disabled>Download ZIP</button>
+    <button id="batch-publish" class="library-action library-action-primary" type="button" disabled>Publish to library</button>
+  </div>
+
+  <section id="batch-files" aria-labelledby="selected-heading" hidden>
+    <div class="batch-list-heading">
+      <h2 id="selected-heading">Selected files</h2>
+      <button id="batch-clear" type="button">Clear selection</button>
+    </div>
+    <ul id="selected-files" class="document-list"></ul>
+  </section>
+  <nav class="converter-links" aria-label="Related tools">
+    <a id="batch-browse" href="{{ 'markdown/' | url }}">
+      <span class="md-icon" aria-hidden="true">{% include ".icons/material/folder-open-outline.svg" %}</span>
+      Browse library
+    </a>
+    <a href="/converter">
+      <span class="md-icon" aria-hidden="true">{% include ".icons/material/file-upload-outline.svg" %}</span>
+      Single-document converter
+    </a>
+    <a href="/">
+      <span class="md-icon" aria-hidden="true">{% include ".icons/material/home-outline.svg" %}</span>
+      Back home
+    </a>
+  </nav>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script src="/static/batch.js?v=results1"></script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "main.html" %}
+
+{% block content %}
+  <div class="library-index">{{ super() }}</div>
+  <p id="document-notice" role="status" tabindex="-1" hidden></p>
+  <section id="document-manager" aria-label="Published documents" {% if page.meta.originals %}data-originals{% endif %} hidden>
+    <div class="document-empty" hidden>
+      <span class="md-icon" aria-hidden="true">{% include ".icons/material/file-multiple-outline.svg" %}</span>
+      <strong>No documents have been published yet.</strong>
+      <a href="{{ 'contributor-resources/converter/' | url }}">Convert a document</a>
+    </div>
+    <fieldset>
+      <div class="document-filters">
+        <label>Filter by title
+          <input type="search" placeholder="Enter a document title" autocomplete="off">
+        </label>
+        <label>Sort by
+          <select>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title">Title (A-Z)</option>
+          </select>
+        </label>
+      </div>
+      <div class="document-toolbar">
+        <span role="status" class="document-count"></span>
+        <button type="button" class="select-all">Select this page</button>
+        <button type="button" class="delete-selected" disabled>Delete selected</button>
+      </div>
+      <ul class="document-list"></ul>
+      <nav class="document-pages" aria-label="Document pages" hidden>
+        <button type="button" class="previous-page">Previous</button>
+        <span></span>
+        <button type="button" class="next-page">Next</button>
+      </nav>
+    </fieldset>
+    <template id="document-row">
+      <li class="document-list-item">
+        <input type="checkbox" class="document-select">
+        <span class="document-type"></span>
+        <div class="document-details">
+          <a class="document-title"></a>
+          <span class="document-meta"></span>
+        </div>
+        <a class="document-source"></a>
+      </li>
+    </template>
+    <dialog class="document-confirm" aria-labelledby="delete-heading" aria-describedby="delete-warning">
+      <form method="dialog">
+        <strong id="delete-heading"></strong>
+        <p id="delete-warning">These Markdown files and their listed originals will be permanently deleted. This cannot be undone.</p>
+        <ul tabindex="0" aria-label="Files to delete"></ul>
+        <div>
+          <button type="submit" autofocus>Cancel</button>
+          <button type="button" class="confirm-delete">Delete permanently</button>
+        </div>
+      </form>
+    </dialog>
+  </section>
+  <p class="history-link">
+    {% if page.meta.originals %}
+      <a href="{{ 'markdown/' | url }}">Back to documents</a>
+    {% else %}
+      <a href="{{ 'backups/' | url }}">Original files</a>
+      &middot; <a href="{{ 'contributor-resources/future-enhancements/' | url }}">Enhancement notes</a>
+      &middot; <a href="{{ 'contributor-resources/development-history/' | url }}">Development history</a>
+    {% endif %}
+  </p>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script src="{{ 'javascripts/manage-documents.js' | url }}"></script>
+{% endblock %}

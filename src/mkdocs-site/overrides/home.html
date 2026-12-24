@@ -1,0 +1,84 @@
+{% extends "main.html" %}
+{% import "partials/path-item.html" as paths with context %}
+
+{% macro icon(name) -%}
+  <span class="md-icon" aria-hidden="true">{% include ".icons/material/" ~ name ~ ".svg" %}</span>
+{%- endmacro %}
+
+{% block extrahead %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ 'stylesheets/home.css' | url }}">
+{% endblock %}
+
+{% block hero %}
+  <section class="hub-hero" aria-labelledby="hub-title">
+    <div class="md-grid hub-hero__inner">
+      <img src="{{ 'images/knowledge-hub.svg' | url }}" alt="" width="440" height="260">
+      <div class="hub-hero__body">
+        <h1 id="hub-title">{{ page.meta.title | e }}</h1>
+        <p>Convert documents, browse the local library, and explore project resources.</p>
+        <button type="button" id="hub-search" aria-haspopup="dialog" aria-keyshortcuts="/">
+          {{ icon("magnify") }} Search all documentation <kbd aria-hidden="true">/</kbd>
+        </button>
+        <nav class="hub-actions" aria-label="Quick actions">
+          <a href="{{ 'contributor-resources/converter/' | url }}">{{ icon("file-upload-outline") }} Convert a document</a>
+          <a href="{{ 'markdown/' | url }}">{{ icon("folder-open-outline") }} Browse library</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+{% endblock %}
+
+{% block container %}
+  <div class="md-content" data-md-component="content">
+    <article class="md-content__inner hub">
+      <section aria-labelledby="topics-heading">
+        <h2 id="topics-heading">Browse by topic</h2>
+        <div class="hub-topics">
+          {% for topic in nav if topic.is_section %}
+            {% set topic_id = paths.topic_id(topic) %}
+            {% set entries = [] %}
+            {% for item in nav.pages if topic in item.ancestors %}
+              {% set _ = entries.append(item) %}
+            {% endfor %}
+            <button type="button" class="hub-topic" aria-haspopup="dialog" aria-controls="{{ topic_id }}">
+              {{ icon(page.meta.topic_icons.get(topic.title, "file-multiple-outline")) }}
+              <span>{{ topic.title | e }}<small>{{ entries | length }} {{ "page" if entries | length == 1 else "pages" }}</small></span>
+              {{ icon("chevron-right") }}
+            </button>
+            <dialog id="{{ topic_id }}" class="hub-directory" aria-labelledby="{{ topic_id }}-label" closedby="any">
+              <header>
+                <h2 id="{{ topic_id }}-label">{{ topic.title | e }}</h2>
+                <form method="dialog"><button aria-label="Close">{{ icon("close") }}</button></form>
+              </header>
+              <div class="hub-pages">
+                {% for item in entries %}
+                  {% if item.parent != topic and loop.changed(item.parent.title) %}
+                    <h3>{{ item.parent.title | e }}</h3>
+                  {% endif %}
+                  <a href="{{ item.url | url }}">{{ item.title | e }} {{ icon("arrow-right") }}</a>
+                {% endfor %}
+              </div>
+            </dialog>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="hub-publications" aria-labelledby="recent-heading">
+        <h2 id="recent-heading">Recently published</h2>
+        <div aria-live="polite">
+          <ul id="hub-recent"><li>Loading publications...</li></ul>
+        </div>
+      </section>
+      <details id="docs-to-markdown-overview" class="hub-overview">
+        <summary>{{ icon("information-outline") }} Docs to Markdown overview {{ icon("chevron-down") }}</summary>
+        <div class="md-typeset">{{ page.content }}</div>
+      </details>
+    </article>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script src="{{ 'javascripts/home.js' | url }}"></script>
+  <script src="{{ 'javascripts/manage-documents.js' | url }}"></script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block scripts %}
+  {% if page and 'class="mermaid"' in page.content %}
+    <script src="{{ 'javascripts/mermaid.min.js' | url }}"></script>
+  {% endif %}
+  {{ super() }}
+  {% if page and not page.is_homepage %}
+    <script src="{{ 'javascripts/navigation.js' | url }}"></script>
+  {% endif %}
+{% endblock %}

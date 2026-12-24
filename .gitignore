@@ -1,0 +1,27 @@
+# Python environments and caches
+src/.venv/
+src/.tools/
+src/**/__pycache__/
+src/.pytest_cache/
+src/.coverage
+src/htmlcov/
+src/build/
+src/dist/
+src/*.egg-info/
+
+# Local settings, uploads, and generated site
+.env
+.env.*
+!.env.example
+src/incoming/
+src/uploads/
+src/output/
+src/artifacts/
+src/review/
+src/mkdocs-site/site/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,15 @@
+{% macro topic_id(topic) -%}
+  topic-{{ topic.title | lower | replace(" & ", "-") | replace(" ", "-") }}
+{%- endmacro %}
+
+{% macro render(item) %}
+  <li class="md-path__item">
+    {% if item.is_page %}
+      <a class="md-path__link" href="{{ item.url | url }}">{{ item.title | e }}</a>
+    {% elif item.is_top_level %}
+      <a class="md-path__link" href="{{ nav.homepage.url | url }}#{{ topic_id(item) }}">{{ item.title | e }}</a>
+    {% else %}
+      <span class="md-ellipsis">{{ item.title | e }}</span>
+    {% endif %}
+  </li>
+{% endmacro %}
